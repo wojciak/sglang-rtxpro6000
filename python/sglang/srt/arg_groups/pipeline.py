@@ -321,6 +321,13 @@ def run_resolution_pipeline(server_args: Any) -> None:
 
     handle_speculative_decoding(server_args)
 
+    # Needs the draft-token count derived just above.
+    # GDN MTP none-mode cache: linear-chain only, incompatible with mamba
+    # radix tracking, and mutually exclusive with ReplaySSM.
+    from sglang.srt.arg_groups.validation_hook import validate_gdn_mtp_cache_mode
+
+    validate_gdn_mtp_cache_mode(server_args)
+
     # Validate the CuteDSL A2A token budget now that num_tokens_per_req is final.
     validate_cutedsl_a2a_token_budget(server_args)
 

@@ -2693,6 +2693,19 @@ class ServerArgs:
     ] = None
     # ReplaySSM buffered output-only linear-attn decode (GDN + KDA): per-slot
     # ring + periodic flush to cut per-step HBM state traffic.
+    gdn_mtp_cache_mode: A[
+        str,
+        Arg(
+            help="Intermediate h-state cache mode for GDN MTP verify. "
+            "'full' (default) caches h at every draft-token position. "
+            "'none' skips intermediate caching and reconstructs h_K after verify by "
+            "re-running the GDN recurrence from the committed h_0 over the accepted "
+            "draft prefix. 'none' trades extra post-verify recovery compute for "
+            "freeing the intermediate_ssm buffer.",
+            choices=["full", "none"],
+        ),
+        NS("exec.mamba"),
+    ] = "full"
     enable_linear_replayssm: A[
         bool,
         "Enable the ReplaySSM buffered output-only linear-attn decode kernel. "
