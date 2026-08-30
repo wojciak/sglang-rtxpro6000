@@ -339,6 +339,12 @@ def _bf16_gemm_dispatch_impl(
         return _hopper_bf16_gemv(x.view(-1, x.shape[-1]), weight).view(
             *x.shape[:-1], -1
         )
+    if (
+        _enable_bf16_splitk_gemm
+        and bias is None
+        and use_flashinfer_pr4266_bf16_gemm(m, weight.shape[0], weight.shape[1])
+    ):
+        return _flashinfer_pr4266_bf16_gemm(x, weight)
     if _use_cutedsl_bf16_gemm is not None and _use_cutedsl_bf16_gemm(
         m, weight.shape[0], weight.shape[1]
     ):
@@ -479,6 +485,33 @@ class UnquantizedLinearMethod(LinearMethodBase):
         bias: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         """Run an inference-only BF16 linear into caller-owned storage."""
+        if envs.SGLANG_BF16_GEMM_LOG_SHAPES.get() and x.ndim == 2:
+            _log_bf16_gemm_shape(
+                x.shape[0], layer.weight.shape[0], layer.weight.shape[1]
+            )
+        if (
+            _enable_bf16_splitk_gemm
+            and bias is None
+            and x.is_cuda
+            and x.ndim == 2
+            and x.dtype == torch.bfloat16
+            and layer.weight.dtype == torch.bfloat16
+            and output.dtype == torch.bfloat16
+            and output.is_contiguous()
+            and output.shape == (x.shape[0], layer.weight.shape[0])
+            and not layer.weight.requires_grad
+            and use_flashinfer_pr4266_bf16_gemm(
+                x.shape[0], layer.weight.shape[0], layer.weight.shape[1]
+            )
+        ):
+            tactic = _flashinfer_pr4266_splitk_tactic(
+                *_FLASHINFER_PR4266_TUNED_TACTICS[
+                    (x.shape[0], layer.weight.shape[0], layer.weight.shape[1])
+                ]
+            )
+            return _flashinfer_pr4266_run_splitk_dense(
+                x, layer.weight.T, None, output, True, tactic
+            )
         if (
             _enable_bf16_splitk_gemm
             and bias is None
