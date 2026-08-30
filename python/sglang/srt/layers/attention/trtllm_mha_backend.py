@@ -56,7 +56,6 @@ from sglang.srt.speculative.ragged_verify import (
     resolve_ragged_verify_layout,
 )
 from sglang.srt.utils import is_flashinfer_available
-from sglang.srt.utils.common import get_cuda_graph_max_batch_size
 
 logger = logging.getLogger(__name__)
 
@@ -288,6 +287,9 @@ class TRTLLMHAAttnBackend(FlashInferAttnBackend):
             and self.speculative_num_draft_tokens is not None
             and self.speculative_num_draft_tokens > 1
         ):
+            from sglang.srt.utils.common import (
+                get_cuda_graph_max_batch_size,
+            )
             self._xqa_spec_dec_mask = self._build_xqa_spec_dec_causal_mask(
                 max_bs=get_cuda_graph_max_batch_size(
                     model_runner.req_to_token_pool.size
