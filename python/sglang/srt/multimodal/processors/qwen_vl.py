@@ -331,6 +331,11 @@ class QwenVLImageProcessor(SGLangBaseProcessor):
 
         super().__init__(hf_config, server_args, _processor, *args, **kwargs)
 
+        if self.disable_fast_image_processor:
+            # _load_single_item is a classmethod reading cls.gpu_image_decode;
+            # nvJPEG yields CUDA tensors, which the PIL backend rejects.
+            QwenVLImageProcessor.gpu_image_decode = False
+
         self.IM_START_TOKEN_ID = hf_config.vision_start_token_id
         self.IM_END_TOKEN_ID = hf_config.vision_end_token_id
         self.IM_TOKEN_ID = hf_config.image_token_id
